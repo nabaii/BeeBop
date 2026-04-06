@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(npx create-next-app@latest beebop --typescript --tailwind --eslint --app --src-dir --import-alias \"@/*\" --no-turbopack)",
+      "Bash(npm ping:*)",
+      "Bash(npm config:*)",
+      "Bash(npx --yes create-next-app@latest beebop --typescript --tailwind --eslint --app --src-dir --import-alias \"@/*\" --no-turbopack)",
+      "Bash(pnpm --version)",
+      "Bash(yarn --version)",
+      "Bash(mkdir -p \"c:/Users/enaic/OneDrive/Desktop/miyata/BEEBOP/beebop/src/app\")",
+      "Bash(mkdir -p \"c:/Users/enaic/OneDrive/Desktop/miyata/BEEBOP/beebop/src/lib\")",
+      "Bash(mkdir -p \"c:/Users/enaic/OneDrive/Desktop/miyata/BEEBOP/beebop/src/types\")",
+      "Bash(mkdir -p \"c:/Users/enaic/OneDrive/Desktop/miyata/BEEBOP/beebop/src/components\")",
+      "Bash(npm install:*)",
+      "Bash(node -e \"const p = require\\(''./package.json''\\); console.log\\(''next:'', p.dependencies.next\\)\")",
+      "Bash(npx tsc:*)",
+      "Bash(mkdir -p \"c:/Users/enaic/OneDrive/Desktop/miyata/BEEBOP/beebop/src/app/api/admin/orders/[id]/status\")",
+      "Bash(mkdir -p \"c:/Users/enaic/OneDrive/Desktop/miyata/BEEBOP/beebop/src/app/admin/orders/[id]\")",
+      "Bash(grep -v \"^d.*\\\\$\")",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git rm:*)",
+      "Bash(rm -rf beebop/.git)"
+    ]
+  }
+}
