@@ -76,7 +76,7 @@ export default async function AdminOrdersPage({
 
       {!orders?.length ? (
         <div className="text-center py-16 text-gray-400">
-          <p className="text-3xl mb-2">📦</p>
+          <p className="text-sm text-gray-400 mb-2">—</p>
           <p className="text-sm">No orders yet.</p>
         </div>
       ) : (

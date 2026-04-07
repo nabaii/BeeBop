@@ -45,9 +45,9 @@ export default function ChatPanel({
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Top bar */}
-      <header className="flex items-center justify-between px-6 py-3 border-b border-gray-200 bg-white flex-shrink-0">
+      <header className="flex items-center justify-between px-6 py-3 border-b border-ivory-dark bg-ivory flex-shrink-0">
         <div>
-          <h1 className="font-semibold text-gray-900 text-sm">BeeBop Market</h1>
+          <h1 className="font-semibold text-charcoal text-sm">BeeBop Market</h1>
           <p className="text-xs text-gray-500">Bulk food — farm to your kitchen</p>
         </div>
         {cart.item_count > 0 && <CartBadge cart={cart} />}
@@ -98,8 +98,7 @@ function WelcomeScreen({ onSuggestion }: { onSuggestion: (text: string) => void 
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
-      <div className="text-5xl mb-4">🐝</div>
-      <h2 className="text-xl font-semibold text-gray-900 mb-2">
+      <h2 className="text-xl font-semibold text-charcoal mb-2">
         Welcome to BeeBop
       </h2>
       <p className="text-gray-500 text-sm max-w-sm mb-8">
@@ -120,7 +119,7 @@ function SuggestionChip({ text, onClick }: { text: string; onClick: (text: strin
   return (
     <button
       onClick={() => onClick(text)}
-      className="text-left px-4 py-3 rounded-xl border border-gray-200 hover:border-brand-400 hover:bg-brand-50 text-sm text-gray-700 transition-colors"
+      className="text-left px-4 py-3 rounded-xl border border-ivory-dark bg-white hover:border-brand-500 hover:bg-brand-50 text-sm text-charcoal transition-colors"
     >
       &ldquo;{text}&rdquo;
     </button>
@@ -130,7 +129,6 @@ function SuggestionChip({ text, onClick }: { text: string; onClick: (text: strin
 function CartBadge({ cart }: { cart: Cart }) {
   return (
     <div className="flex items-center gap-2 bg-brand-50 border border-brand-200 rounded-lg px-3 py-1.5">
-      <span className="text-sm">🛒</span>
       <div className="text-xs">
         <span className="font-semibold text-brand-800">
           {cart.item_count} item{cart.item_count !== 1 ? "s" : ""}

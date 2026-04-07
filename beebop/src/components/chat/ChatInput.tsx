@@ -24,7 +24,7 @@ export default function ChatInput({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
   }, [value]);
 
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -35,7 +35,7 @@ export default function ChatInput({
   }
 
   return (
-    <div className="border-t border-gray-200 bg-white px-4 py-3">
+    <div className="border-t border-ivory-dark bg-ivory px-4 py-3">
       <div className="flex items-end gap-2 max-w-3xl mx-auto">
         <textarea
           ref={textareaRef}
@@ -46,11 +46,11 @@ export default function ChatInput({
           placeholder={placeholder}
           disabled={isLoading}
           className="
-            flex-1 resize-none rounded-xl border border-gray-300
-            px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400
+            flex-1 resize-none rounded-xl border border-ivory-dark
+            px-4 py-2.5 text-sm text-charcoal placeholder-gray-400 bg-white
             focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent
             disabled:opacity-50 disabled:cursor-not-allowed
-            min-h-[42px] max-h-[140px] leading-relaxed
+            min-h-[42px] max-h-[220px] overflow-hidden leading-relaxed
           "
         />
         <button

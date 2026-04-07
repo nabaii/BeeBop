@@ -124,9 +124,7 @@ export interface AddToCartArgs {
   quantity: number;
 }
 
-export interface GetCartSummaryArgs {
-  // no args required
-}
+export type GetCartSummaryArgs = Record<string, never>;
 
 export interface PlaceOrderArgs {
   delivery_address: string;

@@ -19,7 +19,6 @@ export default function PaymentPrompt({
     <div className="flex justify-start mb-4 pl-10">
       <div className="bg-white border border-brand-200 rounded-2xl rounded-bl-sm px-5 py-4 max-w-sm shadow-sm">
         <div className="flex items-center gap-2 mb-3">
-          <span className="text-lg">🧾</span>
           <div>
             <p className="text-sm font-semibold text-gray-900">
               Order {orderReference}

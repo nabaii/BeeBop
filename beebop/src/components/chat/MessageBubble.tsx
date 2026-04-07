@@ -12,7 +12,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
       {/* Avatar (assistant only) */}
       {!isUser && (
         <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center mr-2 mt-0.5">
-          <span className="text-sm">🐝</span>
+          <span className="text-xs font-bold text-white">B</span>
         </div>
       )}
 
@@ -22,7 +22,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
           ${
             isUser
               ? "bg-brand-500 text-white rounded-br-sm"
-              : "bg-gray-100 text-gray-900 rounded-bl-sm"
+              : "bg-ivory-dark text-charcoal rounded-bl-sm"
           }
         `}
       >
@@ -45,9 +45,9 @@ export function TypingIndicator() {
   return (
     <div className="flex justify-start mb-4">
       <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center mr-2">
-        <span className="text-sm">🐝</span>
+        <span className="text-xs font-bold text-white">B</span>
       </div>
-      <div className="bg-gray-100 px-4 py-3 rounded-2xl rounded-bl-sm">
+      <div className="bg-ivory-dark px-4 py-3 rounded-2xl rounded-bl-sm">
         <div className="flex gap-1 items-center h-4">
           <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.3s]" />
           <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.15s]" />

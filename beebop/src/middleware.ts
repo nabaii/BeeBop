@@ -4,12 +4,24 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // ── Admin auth guard ────────────────────────────────────────────────────────
+  // ── Admin auth guard (Foods) ─────────────────────────────────────────────────
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
     const token = request.cookies.get("admin_token")?.value;
     const secret = process.env.ADMIN_SECRET;
     if (!secret || token !== secret) {
       return NextResponse.redirect(new URL("/admin/login", request.url));
+    }
+  }
+
+  // ── Admin auth guard (Housing) ───────────────────────────────────────────────
+  if (
+    pathname.startsWith("/housing/admin") &&
+    !pathname.startsWith("/housing/admin/login")
+  ) {
+    const token = request.cookies.get("admin_token")?.value;
+    const secret = process.env.ADMIN_SECRET;
+    if (!secret || token !== secret) {
+      return NextResponse.redirect(new URL("/housing/admin/login", request.url));
     }
   }
 

@@ -8,7 +8,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Top nav */}
       <header className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="text-xl">🐝</span>
+          <span className="font-bold text-brand-600 text-xl">B</span>
           <span className="font-semibold text-gray-900">BeeBop Admin</span>
           <span className="text-gray-300">|</span>
           <Link href="/admin" className="text-sm text-gray-600 hover:text-gray-900">

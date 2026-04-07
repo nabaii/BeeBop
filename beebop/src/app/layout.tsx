@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Beebop — Bulk Food Marketplace",
+  title: "BeeBop — Conversational Marketplaces",
   description:
-    "Order bulk food commodities through a conversational interface. Restaurants, hotels, and vendors — get farm-fresh ingredients delivered.",
+    "BeeBop Foods: bulk food commodities from Nigerian farms. BeeBop Housing: discover and book verified Nigerian properties through conversational AI.",
 };
 
 export default function RootLayout({
@@ -24,9 +24,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="h-full">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased h-full`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased h-full overflow-hidden`}
       >
         {children}
       </body>

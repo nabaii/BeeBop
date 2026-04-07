@@ -23,7 +23,7 @@ export default function Sidebar({
       {/* Mobile toggle */}
       <button
         onClick={() => setIsOpen((v) => !v)}
-        className="md:hidden fixed top-3 left-3 z-20 p-2 rounded-lg bg-white border border-gray-200 shadow-sm"
+        className="md:hidden fixed top-3 left-3 z-20 p-2 rounded-lg bg-ivory border border-ivory-dark shadow-sm"
         aria-label="Toggle sidebar"
       >
         <MenuIcon />
@@ -44,14 +44,13 @@ export default function Sidebar({
           md:translate-x-0
           fixed md:relative z-20 md:z-auto
           w-72 h-full flex flex-col
-          bg-gray-50 border-r border-gray-200
+          bg-charcoal text-white
           transition-transform duration-200 ease-in-out
         `}
       >
         {/* Logo */}
-        <div className="px-5 py-4 border-b border-gray-200 flex items-center gap-2">
-          <span className="text-brand-500 text-2xl">🐝</span>
-          <span className="font-semibold text-gray-900 text-lg tracking-tight">
+        <div className="px-5 py-4 border-b border-charcoal-light flex items-center gap-2">
+          <span className="font-semibold text-brand-500 text-lg tracking-tight">
             BeeBop
           </span>
         </div>
@@ -61,8 +60,8 @@ export default function Sidebar({
           <button
             onClick={onNewConversation}
             className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg
-              bg-brand-500 hover:bg-brand-600 text-white font-medium text-sm
-              transition-colors"
+              border border-charcoal-light hover:bg-charcoal-light
+              font-medium text-sm transition-colors"
           >
             <PlusIcon />
             New order chat
@@ -72,7 +71,7 @@ export default function Sidebar({
         {/* Conversation list */}
         <nav className="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5">
           {conversations.length === 0 ? (
-            <p className="text-xs text-gray-400 text-center mt-6 px-2">
+            <p className="text-xs text-gray-600 text-center mt-6 px-2">
               No chats yet. Start a new one above.
             </p>
           ) : (
@@ -85,15 +84,15 @@ export default function Sidebar({
                   transition-colors truncate
                   ${
                     activeConversationId === conv.id
-                      ? "bg-brand-100 text-brand-900 font-medium"
-                      : "text-gray-700 hover:bg-gray-100"
+                      ? "bg-charcoal-light text-white font-medium"
+                      : "text-gray-400 hover:bg-charcoal-light hover:text-gray-200"
                   }
                 `}
               >
                 <span className="block truncate">
                   {conv.title ?? "New conversation"}
                 </span>
-                <span className="block text-xs text-gray-400 mt-0.5">
+                <span className="block text-xs text-gray-600 mt-0.5">
                   {formatDate(conv.updated_at)}
                 </span>
               </button>
@@ -102,8 +101,8 @@ export default function Sidebar({
         </nav>
 
         {/* Footer */}
-        <div className="px-4 py-3 border-t border-gray-200">
-          <p className="text-xs text-gray-400">
+        <div className="px-4 py-3 border-t border-charcoal-light">
+          <p className="text-xs text-gray-600">
             Bulk food marketplace · Nigeria
           </p>
         </div>

@@ -33,7 +33,7 @@ export default function AdminLoginPage() {
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 w-full max-w-sm p-8">
         <div className="text-center mb-6">
-          <span className="text-4xl">🐝</span>
+          <span className="text-2xl font-bold text-brand-600">BeeBop</span>
           <h1 className="text-lg font-semibold text-gray-900 mt-2">BeeBop Admin</h1>
           <p className="text-sm text-gray-500">Operations panel</p>
         </div>

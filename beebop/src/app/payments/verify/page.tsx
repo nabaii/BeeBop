@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { generateReceiptText } from "@/lib/receipts";
-import type { CartItem } from "@/types";
 
 interface VerifyResult {
   success: boolean;
@@ -17,6 +15,16 @@ interface VerifyResult {
 }
 
 export default function PaymentVerifyPage() {
+  return (
+    <PageShell>
+      <Suspense fallback={<LoadingState />}>
+        <PaymentVerifyContent />
+      </Suspense>
+    </PageShell>
+  );
+}
+
+function PaymentVerifyContent() {
   const searchParams = useSearchParams();
   const reference = searchParams.get("reference");
   const [state, setState] = useState<"loading" | "success" | "error">("loading");
@@ -42,13 +50,19 @@ export default function PaymentVerifyPage() {
   }, [reference]);
 
   return (
+    <>
+      {state === "loading" && <LoadingState />}
+      {state === "error" && <ErrorState reference={reference} />}
+      {state === "success" && result && <SuccessState result={result} />}
+    </>
+  );
+}
+
+function PageShell({ children }: { children: React.ReactNode }) {
+  return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 w-full max-w-md p-8">
-
-        {state === "loading" && <LoadingState />}
-        {state === "error" && <ErrorState reference={reference} />}
-        {state === "success" && result && <SuccessState result={result} />}
-
+        {children}
       </div>
     </div>
   );
@@ -57,8 +71,7 @@ export default function PaymentVerifyPage() {
 function LoadingState() {
   return (
     <div className="text-center">
-      <div className="text-4xl mb-4 animate-pulse">🐝</div>
-      <p className="text-gray-600 text-sm">Confirming your payment…</p>
+      <p className="text-gray-600 text-sm animate-pulse">Confirming your payment…</p>
     </div>
   );
 }
