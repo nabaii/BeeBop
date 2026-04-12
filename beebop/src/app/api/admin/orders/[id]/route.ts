@@ -1,9 +1,13 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminApiSession } from "@/lib/admin-auth";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const unauthorized = await requireAdminApiSession(request);
+  if (unauthorized) return unauthorized;
+
   const { id } = await params;
   const supabase = createAdminClient();
 

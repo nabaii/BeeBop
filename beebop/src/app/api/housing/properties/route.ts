@@ -1,4 +1,5 @@
 import { searchProperties, createProperty } from "@/lib/housing/properties";
+import { requireAdminApiSession } from "@/lib/admin-auth";
 import type { ListingType } from "@/types/housing";
 
 // GET /api/housing/properties?q=&type=&area=&city=&min_price=&max_price=&bedrooms=&limit=
@@ -30,6 +31,9 @@ export async function GET(request: Request) {
 // POST /api/housing/properties — admin only (auth checked by middleware)
 export async function POST(request: Request) {
   try {
+    const unauthorized = await requireAdminApiSession(request);
+    if (unauthorized) return unauthorized;
+
     const body = await request.json();
     const property = await createProperty(body);
 

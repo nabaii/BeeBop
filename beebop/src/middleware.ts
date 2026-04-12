@@ -1,26 +1,30 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  ADMIN_SESSION_COOKIE,
+  verifyAdminSessionToken,
+} from "@/lib/admin-session";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // ── Admin auth guard (Foods) ─────────────────────────────────────────────────
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
-    const token = request.cookies.get("admin_token")?.value;
-    const secret = process.env.ADMIN_SECRET;
-    if (!secret || token !== secret) {
+    const token = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+    const session = await verifyAdminSessionToken(token);
+
+    if (!session) {
       return NextResponse.redirect(new URL("/admin/login", request.url));
     }
   }
 
-  // ── Admin auth guard (Housing) ───────────────────────────────────────────────
   if (
     pathname.startsWith("/housing/admin") &&
     !pathname.startsWith("/housing/admin/login")
   ) {
-    const token = request.cookies.get("admin_token")?.value;
-    const secret = process.env.ADMIN_SECRET;
-    if (!secret || token !== secret) {
+    const token = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+    const session = await verifyAdminSessionToken(token);
+
+    if (!session) {
       return NextResponse.redirect(new URL("/housing/admin/login", request.url));
     }
   }
@@ -48,7 +52,6 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  // Refresh session if expired
   await supabase.auth.getUser();
 
   return supabaseResponse;

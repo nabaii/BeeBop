@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clearAdminSessionCookie } from "@/lib/admin-auth";
 
 export const metadata = { title: "BeeBop Housing Admin" };
 
@@ -15,6 +16,9 @@ export default function HousingAdminLayout({ children }: { children: React.React
           </Link>
           <Link href="/housing/admin/properties/new" className="text-sm text-gray-600 hover:text-gray-900">
             Add Property
+          </Link>
+          <Link href="/housing/admin/verification" className="text-sm text-gray-600 hover:text-gray-900">
+            Verification
           </Link>
           <Link href="/housing/admin/bookings" className="text-sm text-gray-600 hover:text-gray-900">
             Bookings
@@ -37,9 +41,7 @@ function LogoutButton() {
     <form
       action={async () => {
         "use server";
-        const { cookies } = await import("next/headers");
-        const store = await cookies();
-        store.delete("admin_token");
+        await clearAdminSessionCookie();
       }}
     >
       <button type="submit" className="text-sm text-gray-500 hover:text-gray-700 transition-colors">

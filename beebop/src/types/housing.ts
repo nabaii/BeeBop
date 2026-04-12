@@ -1,8 +1,76 @@
-// ─── Enums ────────────────────────────────────────────────────────────────────
+// Core enums
 
 export type ListingType = "shortlet" | "sale" | "rent";
 export type PropertyStatus = "draft" | "active" | "under_offer" | "sold" | "delisted";
 export type PricePeriod = "per_night" | "per_year" | "total";
+export type ListingSource = "owner_self_serve" | "broker_uploaded" | "internal_ops";
+export type TrustTier = "bronze" | "silver" | "gold";
+export type VerificationStatus =
+  | "unverified"
+  | "pending"
+  | "in_review"
+  | "verified"
+  | "rejected"
+  | "expired";
+export type VerificationCheckType =
+  | "landlord_identity"
+  | "property_visit"
+  | "beacon_validation"
+  | "walkthrough_capture"
+  | "utilities_audit"
+  | "service_charge_audit"
+  | "title_review"
+  | "agis_search"
+  | "encumbrance_check"
+  | "document_custody";
+export type VerificationCheckStatus =
+  | "pending"
+  | "in_progress"
+  | "passed"
+  | "failed"
+  | "waived";
+export type TitleStatus =
+  | "unknown"
+  | "owner_claimed"
+  | "under_review"
+  | "agis_verified"
+  | "issue_found";
+export type EncumbranceStatus =
+  | "unknown"
+  | "not_checked"
+  | "clear"
+  | "encumbered"
+  | "disputed";
+export type DocumentCustodyStatus =
+  | "not_applicable"
+  | "not_collected"
+  | "pending_intake"
+  | "in_custody"
+  | "released"
+  | "returned";
+export type DocumentType =
+  | "certificate_of_occupancy"
+  | "deed_of_assignment"
+  | "survey_plan"
+  | "power_of_attorney"
+  | "building_approval"
+  | "service_charge_schedule"
+  | "tenancy_agreement"
+  | "means_of_id"
+  | "other";
+export type TrustEventType =
+  | "listing_submitted"
+  | "verification_requested"
+  | "verification_started"
+  | "tier_changed"
+  | "visit_completed"
+  | "walkthrough_published"
+  | "title_cleared"
+  | "encumbrance_flagged"
+  | "documents_received"
+  | "documents_released"
+  | "escrow_enabled"
+  | "escrow_disabled";
 export type HousingBookingStatus =
   | "pending_payment"
   | "confirmed"
@@ -10,7 +78,7 @@ export type HousingBookingStatus =
   | "completed"
   | "cancelled";
 
-// ─── Property ─────────────────────────────────────────────────────────────────
+// Property
 
 export interface PropertyPhoto {
   url: string;
@@ -22,13 +90,14 @@ export interface HousingProperty {
   owner_id?: string | null;
   listing_type: ListingType;
   status: PropertyStatus;
+  listing_source?: ListingSource;
   title: string;
   address: string;
-  area: string;           // neighbourhood
+  area: string;
   city: string;
   lat?: number | null;
   lng?: number | null;
-  price: number;          // NGN
+  price: number;
   price_period: PricePeriod;
   bedrooms: number;
   bathrooms: number;
@@ -40,12 +109,25 @@ export interface HousingProperty {
   thumbnail_url?: string | null;
   verified: boolean;
   verification_date?: string | null;
+  trust_tier?: TrustTier;
+  verification_status?: VerificationStatus;
+  verification_summary?: string | null;
+  trust_public_note?: string | null;
+  walkthrough_url?: string | null;
+  walkthrough_generated_at?: string | null;
+  service_charge_amount?: number | null;
+  service_charge_currency?: string;
+  title_status?: TitleStatus;
+  encumbrance_status?: EncumbranceStatus;
+  document_custody_status?: DocumentCustodyStatus;
+  escrow_enabled?: boolean;
+  agis_verified_at?: string | null;
   knowledge_document?: string | null;
   created_at: string;
   updated_at: string;
 }
 
-// ─── Property Specs ───────────────────────────────────────────────────────────
+// Property specs
 
 export interface RoomSpec {
   name: string;
@@ -138,12 +220,99 @@ export interface HousingPropertySpecs {
   updated_at: string;
 }
 
-// Property with specs joined
 export interface HousingPropertyWithSpecs extends HousingProperty {
   specs?: HousingPropertySpecs | null;
 }
 
-// ─── Bookings ─────────────────────────────────────────────────────────────────
+// Trust model
+
+export interface HousingVerificationCase {
+  id: string;
+  property_id: string;
+  target_tier: TrustTier;
+  status: VerificationStatus;
+  requested_by?: string | null;
+  assigned_to?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  expires_at?: string | null;
+  summary?: string | null;
+  internal_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HousingVerificationCheck {
+  id: string;
+  verification_case_id: string;
+  property_id: string;
+  check_type: VerificationCheckType;
+  status: VerificationCheckStatus;
+  performed_by?: string | null;
+  performed_at?: string | null;
+  due_at?: string | null;
+  evidence_urls?: string[] | null;
+  findings?: Record<string, unknown> | null;
+  summary?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HousingPropertyDocument {
+  id: string;
+  property_id: string;
+  verification_case_id?: string | null;
+  document_type: DocumentType;
+  document_name: string;
+  issuer?: string | null;
+  document_number?: string | null;
+  file_url?: string | null;
+  custody_status: DocumentCustodyStatus;
+  received_at?: string | null;
+  released_at?: string | null;
+  held_by?: string | null;
+  is_primary_title: boolean;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HousingTrustEvent {
+  id: string;
+  property_id: string;
+  verification_case_id?: string | null;
+  event_type: TrustEventType;
+  actor_id?: string | null;
+  public_note?: string | null;
+  internal_note?: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+// Owner profile
+
+export type HousingOwnerRole = "owner" | "broker";
+export type HousingOwnerKycStatus =
+  | "unverified"
+  | "pending"
+  | "verified"
+  | "rejected";
+
+export interface HousingOwnerProfile {
+  id: string;
+  display_name: string;
+  legal_name?: string | null;
+  phone?: string | null;
+  role: HousingOwnerRole;
+  kyc_status: HousingOwnerKycStatus;
+  kyc_submitted_at?: string | null;
+  kyc_verified_at?: string | null;
+  kyc_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// Bookings
 
 export interface HousingBooking {
   id: string;
@@ -151,8 +320,8 @@ export interface HousingBooking {
   guest_name: string;
   guest_email: string;
   guest_phone: string;
-  check_in: string;   // ISO date
-  check_out: string;  // ISO date
+  check_in: string;
+  check_out: string;
   nights: number;
   price_per_night: number;
   total_amount: number;
@@ -165,7 +334,112 @@ export interface HousingBooking {
   updated_at: string;
 }
 
-// ─── Site Visit Request ───────────────────────────────────────────────────────
+// Escrow transactions
+
+export type HousingTxType = "sale_purchase" | "rent_lease";
+
+export type HousingTxStage =
+  | "draft"
+  | "reservation_pending"
+  | "reservation_paid"
+  | "kyc_pending"
+  | "kyc_verified"
+  | "legal_review"
+  | "deposit_pending"
+  | "deposit_paid"
+  | "agreement_pending"
+  | "final_payment_pending"
+  | "perfection"
+  | "completed"
+  | "cancelled"
+  | "refunded";
+
+export type HousingTxEventType =
+  | "transaction_created"
+  | "stage_advanced"
+  | "payment_initiated"
+  | "payment_succeeded"
+  | "payment_failed"
+  | "kyc_submitted"
+  | "kyc_approved"
+  | "kyc_rejected"
+  | "legal_review_started"
+  | "legal_cleared"
+  | "agreement_signed"
+  | "funds_released"
+  | "funds_refunded"
+  | "cancelled";
+
+export type HousingPartyDocType =
+  | "government_id"
+  | "proof_of_funds"
+  | "employment_letter"
+  | "tenant_reference"
+  | "sale_agreement"
+  | "tenancy_agreement"
+  | "other";
+
+export type HousingPartyDocStatus = "pending" | "approved" | "rejected";
+
+export interface HousingTransaction {
+  id: string;
+  reference: string;
+  tx_type: HousingTxType;
+  property_id: string;
+  owner_id?: string | null;
+  buyer_id?: string | null;
+  buyer_name: string;
+  buyer_email: string;
+  buyer_phone: string;
+  target_amount: number;
+  reservation_amount: number;
+  deposit_amount?: number | null;
+  balance_amount?: number | null;
+  currency: string;
+  stage: HousingTxStage;
+  escrow_balance: number;
+  reservation_paid_at?: string | null;
+  deposit_paid_at?: string | null;
+  escrow_released_at?: string | null;
+  cancelled_at?: string | null;
+  completed_at?: string | null;
+  refunded_at?: string | null;
+  notes?: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HousingEscrowEvent {
+  id: string;
+  transaction_id: string;
+  event_type: HousingTxEventType;
+  from_stage?: HousingTxStage | null;
+  to_stage?: HousingTxStage | null;
+  amount?: number | null;
+  payment_reference?: string | null;
+  actor_id?: string | null;
+  public_note?: string | null;
+  internal_note?: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface HousingPartyDocument {
+  id: string;
+  transaction_id: string;
+  document_type: HousingPartyDocType;
+  document_name: string;
+  file_url?: string | null;
+  status: HousingPartyDocStatus;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// Site visits
 
 export interface VisitRequest {
   id: string;
@@ -179,7 +453,7 @@ export interface VisitRequest {
   created_at: string;
 }
 
-// ─── Chat ─────────────────────────────────────────────────────────────────────
+// Chat
 
 export type HousingMessageRole = "user" | "assistant";
 
@@ -187,12 +461,11 @@ export interface HousingChatMessage {
   id: string;
   role: HousingMessageRole;
   content: string;
-  // Only on assistant messages returned from search
   search_results?: HousingProperty[] | null;
   created_at: string;
 }
 
-// ─── AI Tool Args ─────────────────────────────────────────────────────────────
+// AI tool args
 
 export interface SearchPropertiesArgs {
   query: string;
@@ -211,8 +484,8 @@ export interface GetPropertyDetailsArgs {
 
 export interface CheckAvailabilityArgs {
   property_id: string;
-  check_in: string;  // YYYY-MM-DD
-  check_out: string; // YYYY-MM-DD
+  check_in: string;
+  check_out: string;
 }
 
 export interface InitiateBookingArgs {

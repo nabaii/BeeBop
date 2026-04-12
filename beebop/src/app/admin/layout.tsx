@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clearAdminSessionCookie } from "@/lib/admin-auth";
 
 export const metadata = { title: "BeeBop Admin" };
 
@@ -28,9 +29,7 @@ function LogoutButton() {
     <form
       action={async () => {
         "use server";
-        const { cookies } = await import("next/headers");
-        const store = await cookies();
-        store.delete("admin_token");
+        await clearAdminSessionCookie();
       }}
     >
       <button

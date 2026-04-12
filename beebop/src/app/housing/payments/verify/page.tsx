@@ -58,8 +58,8 @@ export default function HousingPaymentVerifyPage({
             <div className="text-5xl mb-4">✅</div>
             <h2 className="text-xl font-semibold text-gray-900 mb-2">Booking confirmed!</h2>
             <p className="text-sm text-gray-500 mb-6">
-              Your payment was successful. Your booking is confirmed and
-              the host has been notified.
+              Your payment was successful and your booking is held in BeeBop escrow.
+              Our team will share host contact details and check-in instructions shortly.
             </p>
 
             {booking && (
@@ -99,7 +99,7 @@ export default function HousingPaymentVerifyPage({
             )}
 
             <p className="text-xs text-gray-400 mb-6">
-              A confirmation email has been sent. Your funds are held in escrow
+              Keep this reference handy — your funds are held in BeeBop escrow
               until check-in is confirmed.
             </p>
 

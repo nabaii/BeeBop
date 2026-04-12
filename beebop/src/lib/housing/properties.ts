@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient as createServerSupabaseClient } from "@/lib/supabase/server";
 import type {
   HousingProperty,
   HousingPropertyWithSpecs,
@@ -23,7 +24,7 @@ export async function searchProperties(
   query: string,
   opts: PropertySearchOptions = {}
 ): Promise<HousingProperty[]> {
-  const supabase = createAdminClient();
+  const supabase = await createServerSupabaseClient();
   const limit = opts.maxResults ?? 6;
 
   let q = supabase
@@ -31,9 +32,15 @@ export async function searchProperties(
     .select(
       "id, listing_type, status, title, address, area, city, price, price_period, " +
       "bedrooms, bathrooms, building_size_sqm, plot_size_sqm, description, amenities, " +
-      "photos, thumbnail_url, verified, created_at, updated_at"
+      "photos, thumbnail_url, verified, verification_date, listing_source, trust_tier, " +
+      "verification_status, verification_summary, trust_public_note, walkthrough_url, " +
+      "walkthrough_generated_at, service_charge_amount, service_charge_currency, title_status, " +
+      "encumbrance_status, document_custody_status, escrow_enabled, agis_verified_at, " +
+      "created_at, updated_at"
     )
     .eq("status", "active")
+    .in("trust_tier", ["silver", "gold"])
+    .eq("verification_status", "verified")
     .limit(limit);
 
   // Full-text search when a query is provided
@@ -70,7 +77,7 @@ export async function getPropertyById(
   id: string,
   includeSpecs = false
 ): Promise<HousingPropertyWithSpecs | null> {
-  const supabase = createAdminClient();
+  const supabase = await createServerSupabaseClient();
 
   const selectFields = includeSpecs
     ? "*, housing_property_specs(*)"
@@ -133,7 +140,7 @@ export async function listPropertiesAdmin(status?: string): Promise<HousingPrope
     .from("housing_properties")
     .select(
       "id, listing_type, status, title, area, city, price, price_period, " +
-      "bedrooms, bathrooms, verified, created_at, updated_at"
+      "bedrooms, bathrooms, verified, trust_tier, verification_status, created_at, updated_at"
     )
     .order("created_at", { ascending: false })
     .limit(200);

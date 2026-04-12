@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { HousingProperty } from "@/types/housing";
+import TrustBadge from "./TrustBadge";
 
 function formatPrice(property: Pick<HousingProperty, "price" | "price_period">): string {
   const p = property.price.toLocaleString("en-NG");
@@ -49,12 +50,13 @@ export default function PropertyCard({ property }: PropertyCardProps) {
         <span className={`absolute top-3 left-3 text-xs font-semibold px-2 py-1 rounded-full ${typeColor}`}>
           {typeLabel}
         </span>
-        {/* Verified badge */}
-        {property.verified && (
-          <span className="absolute top-3 right-3 text-xs bg-white/90 text-housing-700 font-medium px-2 py-1 rounded-full flex items-center gap-1">
-            <span>✓</span> Verified
-          </span>
-        )}
+        {/* Trust tier badge */}
+        <span className="absolute top-3 right-3">
+          <TrustBadge
+            tier={property.trust_tier}
+            verificationStatus={property.verification_status}
+          />
+        </span>
       </div>
 
       {/* Content */}

@@ -17,11 +17,12 @@ export default function HousingAdminLoginPage() {
     const res = await fetch("/api/admin/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ secret }),
+      body: JSON.stringify({ password: secret }),
     });
 
     if (res.ok) {
       router.push("/housing/admin");
+      router.refresh();
     } else {
       setError("Invalid admin password.");
       setLoading(false);

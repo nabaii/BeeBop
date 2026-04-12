@@ -5,6 +5,7 @@ import Link from "next/link";
 import HousingMessageBubble, { HousingTypingIndicator } from "@/components/housing/HousingMessageBubble";
 import HousingChatInput from "@/components/housing/HousingChatInput";
 import BookingPaymentPrompt from "@/components/housing/BookingPaymentPrompt";
+import TrustBadge from "@/components/housing/TrustBadge";
 import type { HousingChatMessage, HousingProperty } from "@/types/housing";
 
 function formatPrice(property: Pick<HousingProperty, "price" | "price_period">): string {
@@ -188,11 +189,12 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
               {property.listing_type === "shortlet" ? "Short-let" : property.listing_type === "sale" ? "For Sale" : "For Rent"}
             </span>
           </div>
-          {property.verified && (
-            <div className="absolute top-3 right-3">
-              <span className="text-xs bg-white/90 text-housing-700 font-medium px-2 py-1 rounded-full">Verified</span>
-            </div>
-          )}
+          <div className="absolute top-3 right-3">
+            <TrustBadge
+              tier={property.trust_tier}
+              verificationStatus={property.verification_status}
+            />
+          </div>
         </div>
 
         {/* Details */}
@@ -206,6 +208,25 @@ export default function PropertyPage({ params }: { params: Promise<{ id: string 
           <div className="text-xl font-bold text-charcoal mb-4">
             {formatPrice(property)}
           </div>
+
+          {/* Trust tier panel */}
+          {property.trust_public_note && (
+            <div className="mb-4 bg-white border border-housing-200 rounded-lg p-3">
+              <div className="flex items-center gap-2 mb-1">
+                <TrustBadge
+                  tier={property.trust_tier}
+                  verificationStatus={property.verification_status}
+                />
+                <span className="text-xs font-semibold text-gray-700">Trust</span>
+              </div>
+              <p className="text-xs text-gray-600">{property.trust_public_note}</p>
+              {property.escrow_enabled && (
+                <p className="text-[11px] text-housing-700 mt-1">
+                  Payments held in BeeBop escrow.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Stats */}
           {property.bedrooms > 0 && (

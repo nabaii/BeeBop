@@ -36,6 +36,12 @@ export default function HousingLayout({ children }: { children: React.ReactNode 
               BeeBop Foods
             </Link>
             <Link
+              href="/housing/owner"
+              className="text-xs text-housing-600 hover:text-housing-700 font-medium transition-colors px-2 py-1"
+            >
+              List a property
+            </Link>
+            <Link
               href="/housing/admin"
               className="text-xs text-gray-400 hover:text-gray-600 transition-colors px-2 py-1"
             >

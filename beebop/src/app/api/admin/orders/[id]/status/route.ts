@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyOrderStatus } from "@/lib/notifications";
+import { requireAdminApiSession } from "@/lib/admin-auth";
 import type { OrderStatus } from "@/types";
 
 const VALID_STATUSES: OrderStatus[] = [
@@ -14,6 +15,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const unauthorized = await requireAdminApiSession(request);
+  if (unauthorized) return unauthorized;
+
   const { id } = await params;
   const { status, notes, updated_by } = await request.json();
 

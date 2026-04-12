@@ -1,6 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminApiSession } from "@/lib/admin-auth";
 
 export async function GET(request: Request) {
+  const unauthorized = await requireAdminApiSession(request);
+  if (unauthorized) return unauthorized;
+
   const { searchParams } = new URL(request.url);
   const status = searchParams.get("status");
   const limit = Number(searchParams.get("limit") ?? 50);
