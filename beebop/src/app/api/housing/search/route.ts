@@ -5,6 +5,13 @@ import {
   handleSearchProperties,
   handleGetPropertyDetails,
 } from "@/lib/housing/llm/search-handlers";
+import {
+  ensureConversation,
+  extractLeadHints,
+  getOrCreateAnonSessionId,
+  mergeLeadHints,
+  recordMessage,
+} from "@/lib/housing/conversations";
 import type { HousingChatMessage, HousingProperty } from "@/types/housing";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -14,7 +21,27 @@ const MAX_ITERATIONS = 6;
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { messages }: { messages: HousingChatMessage[] } = body;
+    const {
+      messages,
+      conversation_id,
+    }: { messages: HousingChatMessage[]; conversation_id?: string } = body;
+
+    const anonSessionId = await getOrCreateAnonSessionId();
+    const conversation = await ensureConversation({
+      anon_session_id: anonSessionId,
+      mode: "search",
+      conversation_id: conversation_id ?? null,
+    });
+
+    const latestUser = [...messages].reverse().find((m) => m.role === "user");
+    if (latestUser) {
+      await recordMessage({
+        conversation_id: conversation.id,
+        role: "user",
+        content: latestUser.content,
+      });
+      await mergeLeadHints(conversation.id, extractLeadHints(latestUser.content));
+    }
 
     const history: OpenAI.Chat.ChatCompletionMessageParam[] = messages.map((m) => ({
       role: m.role,
@@ -28,7 +55,6 @@ export async function POST(request: Request) {
 
     let currentMessages = openaiMessages;
     let iterations = 0;
-    // Collect property results to send back to the frontend for card rendering
     let latestProperties: HousingProperty[] | undefined;
 
     while (iterations < MAX_ITERATIONS) {
@@ -50,9 +76,21 @@ export async function POST(request: Request) {
         !assistantMessage.tool_calls ||
         assistantMessage.tool_calls.length === 0
       ) {
+        const reply = assistantMessage.content ?? "";
+        if (reply) {
+          await recordMessage({
+            conversation_id: conversation.id,
+            role: "assistant",
+            content: reply,
+            metadata: latestProperties
+              ? { property_ids: latestProperties.map((p) => p.id) }
+              : undefined,
+          });
+        }
         return Response.json({
-          reply: assistantMessage.content ?? "",
+          reply,
           properties: latestProperties ?? null,
+          conversation_id: conversation.id,
         });
       }
 
@@ -94,6 +132,7 @@ export async function POST(request: Request) {
     return Response.json({
       reply: "I'm having trouble processing that right now. Please try again.",
       properties: null,
+      conversation_id: conversation.id,
     });
   } catch (err) {
     console.error("[/api/housing/search]", err);

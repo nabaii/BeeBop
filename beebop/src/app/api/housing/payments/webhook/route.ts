@@ -1,5 +1,6 @@
 import { verifyWebhookSignature } from "@/lib/payments/paystack";
 import { confirmBooking } from "@/lib/housing/bookings";
+import { confirmReservationPayment } from "@/lib/housing/transactions";
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
@@ -16,9 +17,10 @@ export async function POST(request: Request) {
 
   if (event.event === "charge.success") {
     const reference = event.data.reference;
-    // Only confirm if this is a housing booking reference (BBH- prefix)
     if (reference.startsWith("BBH-")) {
       await confirmBooking(reference);
+    } else if (reference.startsWith("BBE-")) {
+      await confirmReservationPayment(reference);
     }
   }
 

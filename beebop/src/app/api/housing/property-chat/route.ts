@@ -4,10 +4,20 @@ import { buildPropertySystemPrompt } from "@/lib/housing/llm/property-prompt";
 import {
   handleCheckAvailability,
   handleInitiateBooking,
+  handleInitiateEscrowReservation,
   handleRequestSiteVisit,
 } from "@/lib/housing/llm/property-handlers";
 import { getPropertyById } from "@/lib/housing/properties";
 import { buildKnowledgeDocument } from "@/lib/housing/knowledge";
+import {
+  ensureConversation,
+  extractLeadHints,
+  getOrCreateAnonSessionId,
+  markLeadBooked,
+  markLeadHot,
+  mergeLeadHints,
+  recordMessage,
+} from "@/lib/housing/conversations";
 import type { HousingChatMessage } from "@/types/housing";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -20,10 +30,33 @@ export async function POST(request: Request) {
     const {
       messages,
       property_id,
-    }: { messages: HousingChatMessage[]; property_id: string } = body;
+      conversation_id,
+    }: {
+      messages: HousingChatMessage[];
+      property_id: string;
+      conversation_id?: string;
+    } = body;
 
     if (!property_id) {
       return Response.json({ error: "property_id is required" }, { status: 400 });
+    }
+
+    const anonSessionId = await getOrCreateAnonSessionId();
+    const conversation = await ensureConversation({
+      anon_session_id: anonSessionId,
+      mode: "property",
+      property_id,
+      conversation_id: conversation_id ?? null,
+    });
+
+    const latestUser = [...messages].reverse().find((m) => m.role === "user");
+    if (latestUser) {
+      await recordMessage({
+        conversation_id: conversation.id,
+        role: "user",
+        content: latestUser.content,
+      });
+      await mergeLeadHints(conversation.id, extractLeadHints(latestUser.content));
     }
 
     // Load property with specs for knowledge injection
@@ -73,11 +106,21 @@ export async function POST(request: Request) {
         !assistantMessage.tool_calls ||
         assistantMessage.tool_calls.length === 0
       ) {
+        const reply = assistantMessage.content ?? "";
+        if (reply) {
+          await recordMessage({
+            conversation_id: conversation.id,
+            role: "assistant",
+            content: reply,
+            metadata: bookingReference ? { booking_reference: bookingReference } : undefined,
+          });
+        }
         return Response.json({
-          reply: assistantMessage.content ?? "",
+          reply,
           payment_url: paymentUrl ?? null,
           booking_reference: bookingReference ?? null,
           booking_total: bookingTotalAmount ?? null,
+          conversation_id: conversation.id,
         });
       }
 
@@ -98,11 +141,24 @@ export async function POST(request: Request) {
           case "initiate_booking":
             result = await handleInitiateBooking(args);
             if (result.paymentUrl) paymentUrl = result.paymentUrl;
-            if (result.bookingReference) bookingReference = result.bookingReference;
+            if (result.bookingReference) {
+              bookingReference = result.bookingReference;
+              await markLeadBooked(conversation.id, result.bookingReference);
+            }
             if (result.bookingTotalAmount) bookingTotalAmount = result.bookingTotalAmount;
             break;
           case "request_site_visit":
             result = await handleRequestSiteVisit(args);
+            await markLeadHot(conversation.id, "Requested site visit");
+            break;
+          case "initiate_escrow_reservation":
+            result = await handleInitiateEscrowReservation(args);
+            if (result.paymentUrl) paymentUrl = result.paymentUrl;
+            if (result.bookingReference) {
+              bookingReference = result.bookingReference;
+              await markLeadBooked(conversation.id, result.bookingReference);
+            }
+            if (result.bookingTotalAmount) bookingTotalAmount = result.bookingTotalAmount;
             break;
           default:
             result = { data: { error: `Unknown tool: ${toolCall.function.name}` } };

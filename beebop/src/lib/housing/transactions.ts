@@ -127,7 +127,11 @@ export async function createTransactionAndInitiateReservation(
   if (input.tx_type === "sale_purchase" && p.listing_type !== "sale") {
     return { success: false, message: "This property is not listed for sale." };
   }
-  if (input.tx_type === "rent_lease" && p.listing_type !== "rent") {
+  if (
+    input.tx_type === "rent_lease" &&
+    p.listing_type !== "rent" &&
+    p.listing_type !== "student"
+  ) {
     return { success: false, message: "This property is not listed for rent." };
   }
 

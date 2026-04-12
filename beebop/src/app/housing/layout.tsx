@@ -25,6 +25,7 @@ export default function HousingLayout({ children }: { children: React.ReactNode 
             <NavLink href="/housing?type=shortlet">Short-lets</NavLink>
             <NavLink href="/housing?type=sale">Buy</NavLink>
             <NavLink href="/housing?type=rent">Rent</NavLink>
+            <NavLink href="/housing/student">Student</NavLink>
           </nav>
 
           {/* Right actions */}

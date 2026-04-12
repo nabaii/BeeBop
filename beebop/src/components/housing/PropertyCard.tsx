@@ -22,12 +22,14 @@ export default function PropertyCard({ property }: PropertyCardProps) {
     shortlet: "Short-let",
     sale: "For Sale",
     rent: "For Rent",
+    student: "Student",
   }[property.listing_type];
 
   const typeColor = {
     shortlet: "bg-housing-100 text-housing-700",
     sale: "bg-amber-100 text-amber-700",
     rent: "bg-emerald-100 text-emerald-700",
+    student: "bg-indigo-100 text-indigo-700",
   }[property.listing_type];
 
   return (
@@ -107,6 +109,7 @@ export function PropertyCardInline({ property }: { property: HousingProperty }) 
     shortlet: "border-housing-200 bg-housing-50",
     sale: "border-amber-200 bg-amber-50",
     rent: "border-emerald-200 bg-emerald-50",
+    student: "border-indigo-200 bg-indigo-50",
   }[property.listing_type];
 
   return (

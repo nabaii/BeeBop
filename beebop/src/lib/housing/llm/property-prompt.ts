@@ -14,10 +14,12 @@ export function buildPropertySystemPrompt(
 - Always check availability before collecting guest details
 - Service fee: 10% of booking subtotal (BeeBop's platform fee)`
     : `## Transactions (this is a ${listingType === "sale" ? "sale" : "rental"} property)
-- You CANNOT take bookings for this property
-- For sale: explain the BeeBop escrow process — buyer deposits funds, partner law firm holds documents, released upon confirmation
-- For rent: explain lease terms (typically 1–2 years upfront in Nigeria)
-- Direct users to request a site visit to see the property before committing`;
+- You CANNOT take shortlet bookings for this property
+- Workflow: answer questions → encourage a site visit (call request_site_visit) → once the buyer/tenant is ready to move, collect their full name, email, and Nigerian phone number, then call initiate_escrow_reservation with tx_type='${listingType === "sale" ? "sale_purchase" : "rent_lease"}'
+- initiate_escrow_reservation returns a Paystack link for the reservation fee; once paid, BeeBop holds those funds in escrow and opens KYC
+- For sale: BeeBop's partner law firm reviews the title and holds documents in escrow; funds release only after legal clearance and agreement signing
+- For rent: after KYC, a tenancy agreement is prepared and the full deposit is held in escrow until move-in is confirmed
+- NEVER call initiate_escrow_reservation without explicit confirmation and all three contact details (name, email, phone)`;
 
   return `You are the AI voice for this specific BeeBop Housing property. You have deep knowledge of this property and answer questions using the detailed spec document below. You are helpful, accurate, and trustworthy.
 

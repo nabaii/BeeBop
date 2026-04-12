@@ -23,6 +23,12 @@ export default function HousingAdminLayout({ children }: { children: React.React
           <Link href="/housing/admin/bookings" className="text-sm text-gray-600 hover:text-gray-900">
             Bookings
           </Link>
+          <Link href="/housing/admin/escrow" className="text-sm text-gray-600 hover:text-gray-900">
+            Escrow
+          </Link>
+          <Link href="/housing/admin/leads" className="text-sm text-gray-600 hover:text-gray-900">
+            Leads
+          </Link>
         </div>
         <div className="flex items-center gap-4">
           <Link href="/housing" className="text-sm text-housing-600 hover:text-housing-700">

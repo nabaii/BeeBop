@@ -111,4 +111,43 @@ export const HOUSING_PROPERTY_TOOLS: OpenAI.Chat.ChatCompletionTool[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "initiate_escrow_reservation",
+      description:
+        "Open a BeeBop escrow transaction and return a Paystack reservation-fee link. Use this for SALE or RENT listings when the buyer/tenant has explicitly confirmed they want to proceed and you have their full name, email, and Nigerian phone number. Never call this for shortlets — use initiate_booking instead.",
+      parameters: {
+        type: "object",
+        properties: {
+          property_id: {
+            type: "string",
+            description: "The UUID of the property.",
+          },
+          tx_type: {
+            type: "string",
+            enum: ["sale_purchase", "rent_lease"],
+            description: "Use 'sale_purchase' for sale listings, 'rent_lease' for rental listings.",
+          },
+          buyer_name: {
+            type: "string",
+            description: "Full legal name of the buyer or tenant.",
+          },
+          buyer_email: {
+            type: "string",
+            description: "Buyer/tenant email address.",
+          },
+          buyer_phone: {
+            type: "string",
+            description: "Buyer/tenant Nigerian phone number (e.g. 08012345678).",
+          },
+          notes: {
+            type: "string",
+            description: "Any context from the buyer (optional).",
+          },
+        },
+        required: ["property_id", "tx_type", "buyer_name", "buyer_email", "buyer_phone"],
+      },
+    },
+  },
 ];

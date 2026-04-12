@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { initializeTransaction } from "@/lib/payments/paystack";
+import { notifyBookingConfirmed } from "@/lib/housing/notifications";
 import type { HousingBooking } from "@/types/housing";
 
 const SERVICE_FEE_RATE = 0.10; // 10% BeeBop service fee
@@ -188,7 +189,20 @@ export async function confirmBooking(reference: string): Promise<boolean> {
     .update({ status: "confirmed" })
     .eq("payment_reference", reference)
     .eq("status", "pending_payment");
-  return !error;
+  if (error) return false;
+
+  const booking = await getBookingByReference(reference);
+  if (booking && booking.status === "confirmed") {
+    await notifyBookingConfirmed({
+      phone: booking.guest_phone,
+      reference,
+      guestName: booking.guest_name,
+      checkIn: booking.check_in,
+      checkOut: booking.check_out,
+      total: Number(booking.total_amount),
+    });
+  }
+  return true;
 }
 
 /**

@@ -1,6 +1,6 @@
 // Core enums
 
-export type ListingType = "shortlet" | "sale" | "rent";
+export type ListingType = "shortlet" | "sale" | "rent" | "student";
 export type PropertyStatus = "draft" | "active" | "under_offer" | "sold" | "delisted";
 export type PricePeriod = "per_night" | "per_year" | "total";
 export type ListingSource = "owner_self_serve" | "broker_uploaded" | "internal_ops";
@@ -463,6 +463,127 @@ export interface HousingChatMessage {
   content: string;
   search_results?: HousingProperty[] | null;
   created_at: string;
+}
+
+// Conversations + leads
+
+export type HousingConversationMode = "search" | "property";
+export type HousingLeadStatus =
+  | "new"
+  | "qualifying"
+  | "hot"
+  | "booked"
+  | "cold"
+  | "closed";
+
+export interface HousingConversation {
+  id: string;
+  anon_session_id: string;
+  mode: HousingConversationMode;
+  property_id?: string | null;
+  buyer_id?: string | null;
+  title?: string | null;
+  last_message_at: string;
+  message_count: number;
+  lead_name?: string | null;
+  lead_email?: string | null;
+  lead_phone?: string | null;
+  lead_intent?: string | null;
+  lead_status: HousingLeadStatus;
+  lead_owner?: string | null;
+  lead_notes?: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HousingConversationMessage {
+  id: string;
+  conversation_id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface HousingSavedSearch {
+  id: string;
+  anon_session_id?: string | null;
+  buyer_id?: string | null;
+  label: string;
+  query: string;
+  filters: Record<string, unknown>;
+  notify_phone?: string | null;
+  notify_email?: string | null;
+  created_at: string;
+}
+
+// Student vertical
+
+export type StudentRoomType =
+  | "self_contained"
+  | "shared_room"
+  | "single_room"
+  | "ensuite"
+  | "studio";
+
+export type StudentLeaseTerm = "per_semester" | "per_session" | "per_year";
+
+export type RoommateSleepSchedule = "early_bird" | "night_owl" | "flexible";
+export type RoommateCleanliness = "very_tidy" | "tidy" | "relaxed";
+
+export interface HousingCampus {
+  id: string;
+  name: string;
+  short_code: string;
+  city: string;
+  state: string;
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  term_starts?: string[] | null;
+  website?: string | null;
+  created_at: string;
+}
+
+export interface HousingStudentUnit {
+  id: string;
+  property_id: string;
+  campus_id: string;
+  room_type: StudentRoomType;
+  lease_term: StudentLeaseTerm;
+  occupancy: number;
+  beds_available: number;
+  distance_to_gate_m?: number | null;
+  furnished: boolean;
+  meals_included: boolean;
+  gender_policy?: "male" | "female" | "mixed" | null;
+  curfew?: string | null;
+  included_utilities?: string[] | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HousingRoommateProfile {
+  id: string;
+  anon_session_id?: string | null;
+  buyer_id?: string | null;
+  campus_id: string;
+  display_name: string;
+  gender?: "male" | "female" | "other" | null;
+  year_of_study?: number | null;
+  course?: string | null;
+  budget_max?: number | null;
+  sleep_schedule?: RoommateSleepSchedule | null;
+  cleanliness?: RoommateCleanliness | null;
+  smoker: boolean;
+  interests?: string[] | null;
+  bio?: string | null;
+  contact_phone?: string | null;
+  contact_email?: string | null;
+  published: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 // AI tool args
