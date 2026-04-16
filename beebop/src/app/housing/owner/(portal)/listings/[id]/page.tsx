@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import TrustBadge from "@/components/housing/TrustBadge";
+import OwnerStudentInventoryPanel from "@/components/housing/OwnerStudentInventoryPanel";
 import { formatPrice } from "@/lib/housing/properties";
 import SubmitForVerificationButton from "./SubmitForVerificationButton";
 import type { HousingProperty, HousingTrustEvent } from "@/types/housing";
@@ -121,6 +122,10 @@ export default async function OwnerListingPage({
           )}
         </Panel>
       </div>
+
+      {l.listing_type === "student" && (
+        <OwnerStudentInventoryPanel listingId={l.id} />
+      )}
 
       <Panel title="Trust timeline">
         {feed.length === 0 ? (

@@ -30,7 +30,8 @@
       "Bash(git log:*)",
       "Bash(git pull:*)",
       "Bash(echo \"exit=$?\")",
-      "Read(//tmp/**)"
+      "Read(//tmp/**)",
+      "Bash(echo \"EXIT=$?\")"
     ]
   }
 }

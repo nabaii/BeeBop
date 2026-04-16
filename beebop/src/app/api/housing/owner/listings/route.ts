@@ -39,9 +39,21 @@ export async function POST(request: Request) {
   const bedrooms = Number(body.bedrooms ?? 0);
   const bathrooms = Number(body.bathrooms ?? 0);
 
-  if (!listing_type || !title || !address || !area || !price || !price_period) {
+  const missing: string[] = [];
+  if (!listing_type) missing.push("listing_type");
+  if (!title) missing.push("title");
+  if (!address) missing.push("address");
+  if (!area) missing.push("area");
+  if (!price_period) missing.push("price_period");
+  // Student listings price per room/bed, so 0 is valid at the property level.
+  if (listing_type !== "student" && !(price > 0)) missing.push("price");
+
+  if (missing.length) {
     return NextResponse.json(
-      { error: "Missing required fields" },
+      {
+        error: `Missing required field${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}`,
+        missing,
+      },
       { status: 400 }
     );
   }

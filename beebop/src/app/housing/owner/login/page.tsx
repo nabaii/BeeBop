@@ -33,6 +33,26 @@ export default function OwnerLoginPage() {
     router.refresh();
   }
 
+  async function handleSkip() {
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await fetch("/api/housing/owner/dev-skip", { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error ?? "Skip failed.");
+        setLoading(false);
+        return;
+      }
+      router.push("/housing/owner");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Skip failed.");
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
@@ -85,6 +105,17 @@ export default function OwnerLoginPage() {
               Create an owner account
             </Link>
           </p>
+
+          <div className="pt-2 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={handleSkip}
+              disabled={loading}
+              className="w-full text-xs text-gray-500 hover:text-gray-700 underline transition-colors disabled:opacity-50"
+            >
+              Skip for now (dev)
+            </button>
+          </div>
         </form>
       </div>
     </div>

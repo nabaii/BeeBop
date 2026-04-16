@@ -6,7 +6,10 @@ import type {
   HousingStudentUnit,
   RoommateCleanliness,
   RoommateSleepSchedule,
+  StudentRoom,
+  StudentRoomInput,
   StudentRoomType,
+  StudentUnitType,
 } from "@/types/housing";
 
 // ─── Campuses ────────────────────────────────────────────────────────────────
@@ -239,4 +242,164 @@ export function scoreRoommateMatch(
     score += overlap.length;
   }
   return score;
+}
+
+// ─── Student room inventory ──────────────────────────────────────────────────
+
+/** Human-readable labels for unit types */
+export const UNIT_TYPE_LABELS: Record<StudentUnitType, string> = {
+  studio: "Studio / Single",
+  two_man: "2-Man Room",
+  three_man: "3-Man Room",
+  four_man: "4-Man Room",
+  five_man: "5-Man Room",
+  six_man: "6-Man Room",
+};
+
+/** Default bed count per unit type */
+export const UNIT_TYPE_BEDS: Record<StudentUnitType, number> = {
+  studio: 1,
+  two_man: 2,
+  three_man: 3,
+  four_man: 4,
+  five_man: 5,
+  six_man: 6,
+};
+
+/** All unit types in display order */
+export const ALL_UNIT_TYPES: StudentUnitType[] = [
+  "studio",
+  "two_man",
+  "three_man",
+  "four_man",
+  "five_man",
+  "six_man",
+];
+
+/**
+ * Fetch all rooms for a student property.
+ */
+export async function listRoomsForProperty(
+  propertyId: string
+): Promise<StudentRoom[]> {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("housing_student_rooms")
+    .select("*")
+    .eq("property_id", propertyId)
+    .order("unit_type")
+    .order("label");
+
+  if (error) {
+    console.error("[listRoomsForProperty]", error.message);
+    return [];
+  }
+  return (data ?? []) as StudentRoom[];
+}
+
+/**
+ * Bulk upsert rooms for a student property.
+ * Deletes old rooms first, then inserts new ones — atomic replace.
+ */
+export async function upsertRoomsForProperty(
+  propertyId: string,
+  rooms: StudentRoomInput[]
+): Promise<StudentRoom[]> {
+  const supabase = createAdminClient();
+
+  // Delete existing rooms
+  const { error: delErr } = await supabase
+    .from("housing_student_rooms")
+    .delete()
+    .eq("property_id", propertyId);
+
+  if (delErr) {
+    console.error("[upsertRoomsForProperty] delete", delErr.message);
+    return [];
+  }
+
+  if (rooms.length === 0) return [];
+
+  // Insert new rooms
+  const rows = rooms.map((r) => ({
+    property_id: propertyId,
+    unit_type: r.unit_type,
+    label: r.label || null,
+    total_beds: r.total_beds,
+    beds_available: r.beds_available,
+    price_per_bed: r.price_per_bed ?? null,
+    notes: r.notes || null,
+  }));
+
+  const { data, error } = await supabase
+    .from("housing_student_rooms")
+    .insert(rows)
+    .select();
+
+  if (error) {
+    console.error("[upsertRoomsForProperty] insert", error.message);
+    return [];
+  }
+  return (data ?? []) as StudentRoom[];
+}
+
+/**
+ * Delete all rooms for a property.
+ */
+export async function deleteRoomsForProperty(
+  propertyId: string
+): Promise<boolean> {
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("housing_student_rooms")
+    .delete()
+    .eq("property_id", propertyId);
+  return !error;
+}
+
+/**
+ * Aggregate summary of room inventory by unit type.
+ */
+export interface RoomInventorySummary {
+  unit_type: StudentUnitType;
+  label: string;
+  room_count: number;
+  total_beds: number;
+  beds_available: number;
+}
+
+export async function getRoomInventorySummary(
+  propertyId: string
+): Promise<{ byType: RoomInventorySummary[]; totalRooms: number; totalBeds: number; totalAvailable: number }> {
+  const rooms = await listRoomsForProperty(propertyId);
+
+  const byTypeMap = new Map<StudentUnitType, RoomInventorySummary>();
+
+  for (const r of rooms) {
+    const existing = byTypeMap.get(r.unit_type);
+    if (existing) {
+      existing.room_count += 1;
+      existing.total_beds += r.total_beds;
+      existing.beds_available += r.beds_available;
+    } else {
+      byTypeMap.set(r.unit_type, {
+        unit_type: r.unit_type,
+        label: UNIT_TYPE_LABELS[r.unit_type],
+        room_count: 1,
+        total_beds: r.total_beds,
+        beds_available: r.beds_available,
+      });
+    }
+  }
+
+  const byType = ALL_UNIT_TYPES
+    .filter((t) => byTypeMap.has(t))
+    .map((t) => byTypeMap.get(t)!);
+
+  return {
+    byType,
+    totalRooms: rooms.length,
+    totalBeds: rooms.reduce((s, r) => s + r.total_beds, 0),
+    totalAvailable: rooms.reduce((s, r) => s + r.beds_available, 0),
+  };
 }

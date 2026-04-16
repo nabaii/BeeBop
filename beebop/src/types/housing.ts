@@ -1,6 +1,30 @@
 // Core enums
 
 export type ListingType = "shortlet" | "sale" | "rent" | "student";
+
+export type StudentUnitType =
+  | "studio"
+  | "two_man"
+  | "three_man"
+  | "four_man"
+  | "five_man"
+  | "six_man";
+
+export interface StudentRoomInput {
+  unit_type: StudentUnitType;
+  label?: string | null;
+  total_beds: number;
+  beds_available: number;
+  price_per_bed?: number | null;
+  notes?: string | null;
+}
+
+export interface StudentRoom extends StudentRoomInput {
+  id: string;
+  property_id: string;
+  created_at: string;
+  updated_at: string;
+}
 export type PropertyStatus = "draft" | "active" | "under_offer" | "sold" | "delisted";
 export type PricePeriod = "per_night" | "per_year" | "total";
 export type ListingSource = "owner_self_serve" | "broker_uploaded" | "internal_ops";
@@ -101,6 +125,7 @@ export interface HousingProperty {
   price_period: PricePeriod;
   bedrooms: number;
   bathrooms: number;
+  beds?: number | null;
   plot_size_sqm?: number | null;
   building_size_sqm?: number | null;
   description?: string | null;

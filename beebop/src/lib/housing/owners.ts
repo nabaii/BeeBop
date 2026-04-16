@@ -1,6 +1,30 @@
+import { cookies } from "next/headers";
 import { createClient as createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { HousingOwnerProfile } from "@/types/housing";
+
+const DEV_SKIP_COOKIE = "beebop_dev_owner";
+
+async function getDevSkipOwner(): Promise<CurrentOwner | null> {
+  if (process.env.NODE_ENV === "production") return null;
+  const store = await cookies();
+  const devUserId = store.get(DEV_SKIP_COOKIE)?.value;
+  if (!devUserId) return null;
+  return {
+    userId: devUserId,
+    email: "dev-skip@beebop.local",
+    profile: {
+      id: devUserId,
+      display_name: "Dev Skip Owner",
+      phone: null,
+      legal_name: null,
+      role: "individual",
+      kyc_status: "unverified",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as unknown as HousingOwnerProfile,
+  };
+}
 
 export interface CurrentOwner {
   userId: string;
@@ -10,10 +34,23 @@ export interface CurrentOwner {
 
 /** Returns the authenticated owner + their housing owner profile, or null if not signed in. */
 export async function getCurrentOwner(): Promise<CurrentOwner | null> {
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const devOwner = await getDevSkipOwner();
+  if (devOwner) return devOwner;
+
+  let supabase;
+  try {
+    supabase = await createServerSupabaseClient();
+  } catch {
+    return null;
+  }
+
+  let user;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    return null;
+  }
 
   if (!user) return null;
 

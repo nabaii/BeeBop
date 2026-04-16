@@ -1,6 +1,7 @@
 import { searchProperties, createProperty } from "@/lib/housing/properties";
+import { upsertRoomsForProperty } from "@/lib/housing/student";
 import { requireAdminApiSession } from "@/lib/admin-auth";
-import type { ListingType } from "@/types/housing";
+import type { ListingType, StudentRoomInput } from "@/types/housing";
 
 // GET /api/housing/properties?q=&type=&area=&city=&min_price=&max_price=&bedrooms=&limit=
 export async function GET(request: Request) {
@@ -35,13 +36,26 @@ export async function POST(request: Request) {
     if (unauthorized) return unauthorized;
 
     const body = await request.json();
-    const property = await createProperty(body);
+
+    // Extract rooms from the body before creating the property
+    const { rooms, ...propertyData } = body as {
+      rooms?: StudentRoomInput[];
+      [key: string]: unknown;
+    };
+
+    const property = await createProperty(propertyData as Parameters<typeof createProperty>[0]);
 
     if (!property) {
       return Response.json({ error: "Failed to create property" }, { status: 500 });
     }
 
-    return Response.json({ property }, { status: 201 });
+    // If this is a student property and rooms were provided, insert them
+    let savedRooms: unknown[] = [];
+    if (property.listing_type === "student" && rooms && rooms.length > 0) {
+      savedRooms = await upsertRoomsForProperty(property.id, rooms);
+    }
+
+    return Response.json({ property, rooms: savedRooms }, { status: 201 });
   } catch (err) {
     console.error("[POST /api/housing/properties]", err);
     return Response.json({ error: "Internal server error" }, { status: 500 });

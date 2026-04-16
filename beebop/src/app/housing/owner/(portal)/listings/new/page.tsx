@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { ListingType, PricePeriod } from "@/types/housing";
+import type { ListingType, PricePeriod, HousingCampus } from "@/types/housing";
 
 interface DraftForm {
   listing_type: ListingType;
@@ -15,35 +15,130 @@ interface DraftForm {
   price_period: PricePeriod;
   bedrooms: string;
   bathrooms: string;
+  beds: string;
   building_size_sqm: string;
   description: string;
-  amenities: string;
   service_charge_amount: string;
 }
 
-const BLANK: DraftForm = {
-  listing_type: "shortlet",
-  title: "",
-  address: "",
-  area: "",
-  city: "Abuja",
-  price: "",
-  price_period: "per_night",
-  bedrooms: "0",
-  bathrooms: "0",
-  building_size_sqm: "",
-  description: "",
-  amenities: "",
-  service_charge_amount: "",
+const DEFAULT_PERIOD: Record<ListingType, PricePeriod> = {
+  shortlet: "per_night",
+  rent: "per_year",
+  sale: "total",
+  student: "per_year",
 };
+
+function blankFor(type: ListingType): DraftForm {
+  return {
+    listing_type: type,
+    title: "",
+    address: "",
+    area: "",
+    city: "Abuja",
+    price: "",
+    price_period: DEFAULT_PERIOD[type],
+    bedrooms: "0",
+    bathrooms: "0",
+    beds: "",
+    building_size_sqm: "",
+    description: "",
+    service_charge_amount: "",
+  };
+}
+
+const LISTING_OPTIONS: {
+  value: ListingType;
+  title: string;
+  blurb: string;
+  icon: string;
+}[] = [
+  {
+    value: "shortlet",
+    title: "Short-let",
+    blurb: "Nightly stays for travellers and visitors.",
+    icon: "🏨",
+  },
+  {
+    value: "rent",
+    title: "For rent",
+    blurb: "Long-term annual rentals.",
+    icon: "🏠",
+  },
+  {
+    value: "sale",
+    title: "For sale",
+    blurb: "Outright purchase listings.",
+    icon: "🏡",
+  },
+  {
+    value: "student",
+    title: "Student housing",
+    blurb: "Off-campus accommodation. Add rooms later from the listing manager.",
+    icon: "🎓",
+  },
+];
+
+const AMENITY_OPTIONS = [
+  "Baths",
+  "Washer",
+  "Iron",
+  "TV",
+  "Air conditioning",
+  "Wifi",
+  "Kitchen",
+  "Cooking basics/utensils",
+  "Essentials",
+  "Dedicated workspace",
+  "Building staff",
+  "Self check-in",
+  "Exterior security cameras on property",
+];
+
+const GENDER_OPTIONS: { value: string; label: string }[] = [
+  { value: "mixed", label: "Mixed (Co-ed)" },
+  { value: "male", label: "Male only" },
+  { value: "female", label: "Female only" },
+];
 
 export default function NewOwnerListingPage() {
   const router = useRouter();
   const supabase = createClient();
-  const [form, setForm] = useState<DraftForm>(BLANK);
+  const [listingType, setListingType] = useState<ListingType | null>(null);
+  const [form, setForm] = useState<DraftForm>(blankFor("shortlet"));
+  const [amenities, setAmenities] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [missingFields, setMissingFields] = useState<string[]>([]);
+
+  // Student-specific state
+  const [campuses, setCampuses] = useState<HousingCampus[]>([]);
+  const [selectedCampusId, setSelectedCampusId] = useState("");
+  const [genderPolicy, setGenderPolicy] = useState("mixed");
+  const [furnished, setFurnished] = useState(false);
+
+  // Fetch campuses when student type is selected
+  useEffect(() => {
+    if (listingType === "student" && campuses.length === 0) {
+      fetch("/api/housing/student/campuses")
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.campuses) setCampuses(d.campuses);
+        })
+        .catch(() => {});
+    }
+  }, [listingType, campuses.length]);
+
+  function pickType(type: ListingType) {
+    setListingType(type);
+    setForm(blankFor(type));
+  }
+
+  function toggleAmenity(name: string) {
+    setAmenities((prev) =>
+      prev.includes(name) ? prev.filter((a) => a !== name) : [...prev, name]
+    );
+  }
 
   async function uploadPhotos(ownerId: string): Promise<{ url: string }[]> {
     if (!files.length) return [];
@@ -67,29 +162,52 @@ export default function NewOwnerListingPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setMissingFields([]);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
+      let ownerId: string | null = null;
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        ownerId = user?.id ?? null;
+      } catch {
+        ownerId = null;
+      }
+
+      if (!ownerId) {
+        // Fall back to server-side owner (supports dev-skip cookie)
+        try {
+          const meRes = await fetch("/api/housing/owner/me");
+          if (meRes.ok) {
+            const me = await meRes.json();
+            ownerId = me.userId ?? null;
+          }
+        } catch {}
+      }
+
+      if (!ownerId) {
         setError("Please sign in again.");
         setLoading(false);
         return;
       }
 
-      const photos = await uploadPhotos(user.id);
+      let photos: { url: string }[] = [];
+      try {
+        photos = await uploadPhotos(ownerId);
+      } catch (err) {
+        console.warn("Photo upload skipped:", err);
+      }
 
-      const payload = {
+      const payload: Record<string, unknown> = {
         ...form,
-        price: Number(form.price),
+        price: Number(form.price || 0),
         bedrooms: Number(form.bedrooms),
         bathrooms: Number(form.bathrooms),
+        beds: form.beds ? Number(form.beds) : null,
         building_size_sqm: form.building_size_sqm ? Number(form.building_size_sqm) : null,
         service_charge_amount: form.service_charge_amount ? Number(form.service_charge_amount) : null,
-        amenities: form.amenities
-          ? form.amenities.split(",").map((s) => s.trim()).filter(Boolean)
-          : null,
+        amenities: amenities.length ? amenities : null,
         description: form.description || null,
         photos,
         thumbnail_url: photos[0]?.url ?? null,
@@ -104,6 +222,7 @@ export default function NewOwnerListingPage() {
       const json = await res.json();
       if (!res.ok) {
         setError(json.error ?? "Failed to save listing.");
+        if (Array.isArray(json.missing)) setMissingFields(json.missing);
         setLoading(false);
         return;
       }
@@ -116,122 +235,124 @@ export default function NewOwnerListingPage() {
     }
   }
 
+  if (!listingType) {
+    return (
+      <div className="max-w-2xl mx-auto">
+        <h1 className="text-xl font-semibold text-gray-900 mb-2">Add a property</h1>
+        <p className="text-sm text-gray-500 mb-6">
+          What kind of listing is this? We&apos;ll tailor the form to match.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {LISTING_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => pickType(opt.value)}
+              className="text-left bg-white border border-gray-200 hover:border-housing-400 hover:shadow-sm rounded-xl p-5 transition group"
+            >
+              <div className="text-2xl mb-2 group-hover:scale-110 transition-transform">{opt.icon}</div>
+              <div className="text-sm font-semibold text-gray-900">{opt.title}</div>
+              <div className="text-xs text-gray-500 mt-1">{opt.blurb}</div>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => router.push("/housing/owner")}
+          className="mt-6 text-sm text-gray-600 hover:text-gray-900"
+        >
+          ← Cancel
+        </button>
+      </div>
+    );
+  }
+
+  const selected = LISTING_OPTIONS.find((o) => o.value === listingType)!;
+
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-xl font-semibold text-gray-900 mb-2">Add a property</h1>
+      <div className="flex items-center justify-between mb-2">
+        <h1 className="text-xl font-semibold text-gray-900">Add a property — {selected.title}</h1>
+        <button
+          type="button"
+          onClick={() => setListingType(null)}
+          className="text-sm text-housing-600 hover:text-housing-700"
+        >
+          Change type
+        </button>
+      </div>
       <p className="text-sm text-gray-500 mb-6">
         Save as draft first. BeeBop verification runs once you submit the listing.
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <Panel title="Core details">
-          <Row>
-            <Field label="Listing type" required>
+        {listingType === "shortlet" && (
+          <ShortletFields form={form} setForm={setForm} missing={missingFields} />
+        )}
+        {listingType === "rent" && <RentFields form={form} setForm={setForm} missing={missingFields} />}
+        {listingType === "sale" && <SaleFields form={form} setForm={setForm} missing={missingFields} />}
+        {listingType === "student" && <StudentFields form={form} setForm={setForm} missing={missingFields} />}
+
+        {/* Student-specific: campus, gender, furnished */}
+        {listingType === "student" && (
+          <Panel title="Student Housing Info">
+            <Field label="Nearest campus">
               <select
+                value={selectedCampusId}
+                onChange={(e) => setSelectedCampusId(e.target.value)}
                 className={inputCls}
-                value={form.listing_type}
-                onChange={(e) => setForm({ ...form, listing_type: e.target.value as ListingType })}
               >
-                <option value="shortlet">Short-let</option>
-                <option value="sale">For sale</option>
-                <option value="rent">For rent</option>
+                <option value="">— Select campus —</option>
+                {campuses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.short_code}) — {c.city}
+                  </option>
+                ))}
               </select>
             </Field>
-            <Field label="Price period" required>
-              <select
-                className={inputCls}
-                value={form.price_period}
-                onChange={(e) =>
-                  setForm({ ...form, price_period: e.target.value as PricePeriod })
-                }
-              >
-                <option value="per_night">Per night</option>
-                <option value="per_year">Per year</option>
-                <option value="total">Total (sale)</option>
-              </select>
-            </Field>
-          </Row>
-          <Field label="Title" required>
-            <input
-              className={inputCls}
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="Luxury 3-Bedroom Apartment, Maitama"
-              required
-            />
-          </Field>
-          <Field label="Full address" required>
-            <input
-              className={inputCls}
-              value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-              required
-            />
-          </Field>
-          <Row>
-            <Field label="Area" required>
-              <input
-                className={inputCls}
-                value={form.area}
-                onChange={(e) => setForm({ ...form, area: e.target.value })}
-                required
-              />
-            </Field>
-            <Field label="City" required>
-              <input
-                className={inputCls}
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
-                required
-              />
-            </Field>
-          </Row>
-          <Row>
-            <Field label="Price (₦)" required>
-              <input
-                type="number"
-                className={inputCls}
-                value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
-                required
-              />
-            </Field>
-            <Field label="Service charge (₦/yr)">
-              <input
-                type="number"
-                className={inputCls}
-                value={form.service_charge_amount}
-                onChange={(e) => setForm({ ...form, service_charge_amount: e.target.value })}
-              />
-            </Field>
-          </Row>
-          <Row>
-            <Field label="Bedrooms">
-              <input
-                type="number"
-                className={inputCls}
-                value={form.bedrooms}
-                onChange={(e) => setForm({ ...form, bedrooms: e.target.value })}
-              />
-            </Field>
-            <Field label="Bathrooms">
-              <input
-                type="number"
-                className={inputCls}
-                value={form.bathrooms}
-                onChange={(e) => setForm({ ...form, bathrooms: e.target.value })}
-              />
-            </Field>
-            <Field label="Building size (sqm)">
-              <input
-                type="number"
-                className={inputCls}
-                value={form.building_size_sqm}
-                onChange={(e) => setForm({ ...form, building_size_sqm: e.target.value })}
-              />
-            </Field>
-          </Row>
-        </Panel>
+
+            <div className="flex gap-4">
+              <Field label="Gender policy">
+                <select
+                  value={genderPolicy}
+                  onChange={(e) => setGenderPolicy(e.target.value)}
+                  className={inputCls}
+                >
+                  {GENDER_OPTIONS.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Furnished">
+                <div className="flex items-center gap-3 h-[38px]">
+                  <button
+                    type="button"
+                    onClick={() => setFurnished(!furnished)}
+                    className={`relative w-11 h-6 rounded-full transition-colors ${
+                      furnished ? "bg-housing-500" : "bg-gray-300"
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                        furnished ? "translate-x-5" : "translate-x-0"
+                      }`}
+                    />
+                  </button>
+                  <span className="text-sm text-gray-700">{furnished ? "Yes" : "No"}</span>
+                </div>
+              </Field>
+            </div>
+          </Panel>
+        )}
+
+        {listingType === "student" && (
+          <div className="bg-housing-50 border border-housing-200 rounded-xl p-4 text-sm text-housing-900">
+            <strong className="font-semibold">Next step:</strong> after saving this draft you&apos;ll be taken
+            to the listing manager, where you can add rooms/beds before submitting for verification.
+          </div>
+        )}
 
         <Panel title="Description">
           <Field label="Short description">
@@ -242,13 +363,26 @@ export default function NewOwnerListingPage() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
           </Field>
-          <Field label="Amenities (comma-separated)">
-            <input
-              className={inputCls}
-              value={form.amenities}
-              onChange={(e) => setForm({ ...form, amenities: e.target.value })}
-              placeholder="wifi, generator, security, pool"
-            />
+          <Field label="Amenities">
+            <div className="flex flex-wrap gap-2">
+              {AMENITY_OPTIONS.map((name) => {
+                const active = amenities.includes(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggleAmenity(name)}
+                    className={
+                      active
+                        ? "px-3 py-1.5 rounded-full text-xs font-medium border bg-housing-500 border-housing-500 text-white transition"
+                        : "px-3 py-1.5 rounded-full text-xs font-medium border bg-white border-gray-300 text-gray-700 hover:border-housing-400 transition"
+                    }
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
           </Field>
         </Panel>
 
@@ -288,6 +422,185 @@ export default function NewOwnerListingPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+interface FieldsProps {
+  form: DraftForm;
+  setForm: React.Dispatch<React.SetStateAction<DraftForm>>;
+  missing?: string[];
+}
+
+function clsFor(base: string, missing: string[] | undefined, field: string) {
+  const isMissing = missing?.includes(field);
+  return isMissing
+    ? `${base} border-red-500 ring-2 ring-red-200 bg-red-50`
+    : base;
+}
+
+function LocationFields({ form, setForm, missing }: FieldsProps) {
+  return (
+    <>
+      <Field label="Full address" required>
+        <input
+          className={clsFor(inputCls, missing, "address")}
+          value={form.address}
+          onChange={(e) => setForm({ ...form, address: e.target.value })}
+          required
+        />
+      </Field>
+      <Row>
+        <Field label="Area" required>
+          <input
+            className={clsFor(inputCls, missing, "area")}
+            value={form.area}
+            onChange={(e) => setForm({ ...form, area: e.target.value })}
+            required
+          />
+        </Field>
+        <Field label="City" required>
+          <input
+            className={inputCls}
+            value={form.city}
+            onChange={(e) => setForm({ ...form, city: e.target.value })}
+            required
+          />
+        </Field>
+      </Row>
+    </>
+  );
+}
+
+function TitleField({ form, setForm, placeholder, missing }: FieldsProps & { placeholder: string }) {
+  return (
+    <Field label="Title" required>
+      <input
+        className={clsFor(inputCls, missing, "title")}
+        value={form.title}
+        onChange={(e) => setForm({ ...form, title: e.target.value })}
+        placeholder={placeholder}
+        required
+      />
+    </Field>
+  );
+}
+
+function BedsBaths({ form, setForm, showSize = true }: FieldsProps & { showSize?: boolean }) {
+  return (
+    <Row>
+      <Field label="Bedrooms">
+        <input
+          type="number"
+          className={inputCls}
+          value={form.bedrooms}
+          onChange={(e) => setForm({ ...form, bedrooms: e.target.value })}
+        />
+      </Field>
+      <Field label="Bathrooms">
+        <input
+          type="number"
+          className={inputCls}
+          value={form.bathrooms}
+          onChange={(e) => setForm({ ...form, bathrooms: e.target.value })}
+        />
+      </Field>
+      {showSize && (
+        <Field label="Building size (sqm)">
+          <input
+            type="number"
+            className={inputCls}
+            value={form.building_size_sqm}
+            onChange={(e) => setForm({ ...form, building_size_sqm: e.target.value })}
+          />
+        </Field>
+      )}
+    </Row>
+  );
+}
+
+function ShortletFields({ form, setForm, missing }: FieldsProps) {
+  return (
+    <Panel title="Short-let details">
+      <TitleField form={form} setForm={setForm} missing={missing} placeholder="Cozy 2-Bed in Wuse 2" />
+      <LocationFields form={form} setForm={setForm} missing={missing} />
+      <Field label="Price per night (₦)" required>
+        <input
+          type="number"
+          className={clsFor(inputCls, missing, "price")}
+          value={form.price}
+          onChange={(e) => setForm({ ...form, price: e.target.value })}
+          required
+        />
+      </Field>
+      <BedsBaths form={form} setForm={setForm} />
+      <Field label="Beds (sleeping surfaces)">
+        <input
+          type="number"
+          min="0"
+          className={inputCls}
+          value={form.beds}
+          onChange={(e) => setForm({ ...form, beds: e.target.value })}
+          placeholder="e.g. 3"
+        />
+      </Field>
+    </Panel>
+  );
+}
+
+function RentFields({ form, setForm, missing }: FieldsProps) {
+  return (
+    <Panel title="Rental details">
+      <TitleField form={form} setForm={setForm} missing={missing} placeholder="3-Bedroom Apartment, Maitama" />
+      <LocationFields form={form} setForm={setForm} missing={missing} />
+      <Row>
+        <Field label="Annual rent (₦)" required>
+          <input
+            type="number"
+            className={clsFor(inputCls, missing, "price")}
+            value={form.price}
+            onChange={(e) => setForm({ ...form, price: e.target.value })}
+            required
+          />
+        </Field>
+        <Field label="Service charge (₦/yr)">
+          <input
+            type="number"
+            className={inputCls}
+            value={form.service_charge_amount}
+            onChange={(e) => setForm({ ...form, service_charge_amount: e.target.value })}
+          />
+        </Field>
+      </Row>
+      <BedsBaths form={form} setForm={setForm} />
+    </Panel>
+  );
+}
+
+function SaleFields({ form, setForm, missing }: FieldsProps) {
+  return (
+    <Panel title="Sale details">
+      <TitleField form={form} setForm={setForm} missing={missing} placeholder="5-Bedroom Duplex, Asokoro" />
+      <LocationFields form={form} setForm={setForm} missing={missing} />
+      <Field label="Sale price (₦)" required>
+        <input
+          type="number"
+          className={clsFor(inputCls, missing, "price")}
+          value={form.price}
+          onChange={(e) => setForm({ ...form, price: e.target.value })}
+          required
+        />
+      </Field>
+      <BedsBaths form={form} setForm={setForm} />
+    </Panel>
+  );
+}
+
+function StudentFields({ form, setForm, missing }: FieldsProps) {
+  return (
+    <Panel title="Student property details">
+      <TitleField form={form} setForm={setForm} missing={missing} placeholder="Wracehall — Student Hostel near UniAbuja" />
+      <LocationFields form={form} setForm={setForm} missing={missing} />
+    </Panel>
   );
 }
 

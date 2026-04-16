@@ -116,15 +116,6 @@ export default function UnifiedSidebar({
           <div className="flex flex-col gap-1">
             <ModeButton
               collapsed={isCollapsed}
-              active={mode === "foods"}
-              variant="foods"
-              title="Foods"
-              description="Bulk commodities"
-              onClick={() => onModeChange("foods")}
-              icon={<FoodsIcon />}
-            />
-            <ModeButton
-              collapsed={isCollapsed}
               active={mode === "housing"}
               variant="housing"
               title="Housing"

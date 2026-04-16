@@ -38,7 +38,7 @@ const EMPTY_CART: Cart = { items: [], total: 0, item_count: 0 };
 
 export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [mode, setMode] = useState<ProductMode>("foods");
+  const [mode, setMode] = useState<ProductMode>("housing");
   const [conversations, setConversations] = useState<ConversationEntry[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<UnifiedMessage[]>([]);
